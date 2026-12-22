@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#07080A" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="一梦 Oneir" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>一梦 Oneir · 枕边夜间陪伴</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="device-stage">
+    <main class="oneir-shell" id="appShell" data-screen="handoff">
+      <!-- Restrained moon-path ambient backdrop (<=15% accent area, zero flashing) -->
+      <div class="moon-backdrop" aria-hidden="true"></div>
+
+      <!-- Top minimal bar: pure bedroom tranquility + iPhone bedside QR + discreet settings -->
+      <header class="topbar">
+        <div class="brand-mark">
+          <span class="moon-dot" aria-hidden="true"></span>
+          <span class="brand-name">一梦 Oneir</span>
+          <span class="brand-sub" id="screenSubtitle">夜间交接</span>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="pill-btn subtle" id="phoneQrBtn" title="手机扫码添加到主屏幕，躺床上全屏使用">
+            <span>📱 手机扫码上床用</span>
+          </button>
+          <button type="button" class="icon-pill-btn" id="settingsBtn" aria-label="夜间设置与声音详情" title="夜间设置与声音详情">
+            ⋯
+          </button>
+        </div>
+      </header>
+
+      <!-- Crisis care banner (only visible if safety guard detects acute distress) -->
+      <section class="crisis-banner hidden" id="crisisBanner" role="alert">
+        <p id="crisisText"></p>
+        <button type="button" class="text-link" id="closeCrisisBtn">我知道了</button>
+      </section>
+
+      <!-- ================= SCREEN 1: 睡前 30 秒交接 ================= -->
+      <section class="screen active" id="screen-handoff" aria-label="睡前30秒交接">
+        <div class="screen-body">
+          <div class="hero-copy">
+            <h1>把今天交给夜晚</h1>
+            <p class="muted-lead">选 1–2 个此刻状态，或留下一句放不下的事</p>
+          </div>
+
+          <div class="state-grid" id="stateGrid" role="group" aria-label="此刻状态">
+            <button type="button" class="state-chip selected" data-state="脑子停不下来">
+              <span class="chip-title">脑子停不下来</span>
+              <span class="chip-sub">思绪还在串联</span>
+            </button>
+            <button type="button" class="state-chip" data-state="身体还紧着">
+              <span class="chip-title">身体还紧着</span>
+              <span class="chip-sub">肩颈与下颌发沉</span>
+            </button>
+            <button type="button" class="state-chip" data-state="情绪有余波">
+              <span class="chip-title">情绪有余波</span>
+              <span class="chip-sub">心里还有点波动</span>
+            </button>
+            <button type="button" class="state-chip" data-state="半夜醒了想回睡">
+              <span class="chip-title">半夜醒了</span>
+              <span class="chip-sub">不想清醒，想回睡</span>
+            </button>
+          </div>
+
+          <div class="handoff-box">
+            <div class="handoff-head">
+              <label for="handoffInput">放入今晚的床头盒（选填）</label>
+              <button type="button" class="voice-chip" id="handoffVoiceBtn" aria-label="语音输入">
+                <span class="mic-dot"></span>
+                <span id="handoffVoiceLabel">点一下轻声说</span>
+              </button>
+            </div>
+            <textarea
+              id="handoffInput"
+              rows="2"
+              maxlength="240"
+              placeholder="例如：明天的方案还没想完，先放进今晚的盒子，天亮再看…"
+            ></textarea>
+          </div>
+
+          <div class="control-strip">
+            <div class="control-group">
+              <span class="control-label">枕边人声</span>
+              <div class="seg-row" id="voiceRow">
+                <button type="button" class="seg-btn selected" data-voice="wanfeng">晚风·女</button>
+                <button type="button" class="seg-btn" data-voice="shenlin">深林·男</button>
+                <button type="button" class="seg-btn" data-voice="yuese">月色·轻</button>
+              </div>
+            </div>
+            <div class="control-group">
+              <span class="control-label">夜色底声</span>
+              <div class="seg-row" id="ambientRow">
+                <button type="button" class="seg-btn selected" data-ambient="brown">暖棕噪</button>
+                <button type="button" class="seg-btn" data-ambient="rain">极轻夜雨</button>
+                <button type="button" class="seg-btn" data-ambient="tide">远岸潮汐</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="screen-footer">
+          <button type="button" class="moon-cta" id="startSleepBtn">
+            <span class="cta-main" id="startSleepLabel">交给夜晚，开始入梦</span>
+            <span class="cta-sub" id="startSleepSub">点击即刻响起夜色与呼吸，闭眼直接放枕边</span>
+          </button>
+          <div class="secondary-row">
+            <button type="button" class="quiet-action" id="midnightQuickBtn">
+              半夜醒了？一键轻回睡
+            </button>
+          </div>
+          <p class="compliance-micro">一梦为非医疗夜间陪伴空间，不提供疾病诊断、治疗或药物建议。</p>
+        </div>
+      </section>
+
+      <!-- ================= SCREEN 2: 暗夜零蓝光入梦播放器 ================= -->
+      <section class="screen" id="screen-player" aria-label="入梦音频播放器">
+        <div class="screen-body player-body">
+          <div class="player-top-meta">
+            <span class="ack-pill" id="handoffAckText">今晚的事已经收好，现在只剩呼吸与休息。</span>
+            <button type="button" class="pill-btn subtle" id="dimModeBtn">极暗闭眼</button>
+          </div>
+
+          <div class="halo-stage">
+            <svg class="player-halo" viewBox="0 0 220 220" aria-hidden="true">
+              <circle class="halo-track" cx="110" cy="110" r="92"></circle>
+              <circle class="halo-progress" id="haloProgress" cx="110" cy="110" r="92"></circle>
+            </svg>
+            <div class="halo-center">
+              <span class="player-title" id="playerTitle">晚风交接 · 安心入梦</span>
+              <span class="player-time" id="playerTime">00:00 / 00:00</span>
+              <span class="player-voice-meta" id="playerVoiceMeta">晚风轻语 · 暖棕噪陪伴</span>
+              <span class="timer-pill" id="timerCountdown">陪伴剩余 15:00</span>
+            </div>
+          </div>
+
+          <div class="whisper-line-card" aria-live="polite">
+            <p class="whisper-line" id="whisperLine">先闭上眼，把手机轻轻放到枕边……</p>
+          </div>
+
+          <div class="player-controls">
+            <button type="button" class="round-btn" id="seekBackBtn" aria-label="后退15秒">-15s</button>
+            <button type="button" class="play-orb" id="playPauseBtn" aria-label="播放或暂停">
+              <span id="playIcon">▶</span>
+            </button>
+            <button type="button" class="round-btn" id="seekFwdBtn" aria-label="前进15秒">+15s</button>
+          </div>
+
+          <div class="player-sliders">
+            <div class="slider-row">
+              <span class="control-label">夜色底声</span>
+              <input type="range" id="ambientVol" min="0" max="100" value="32" aria-label="夜色底声音量" />
+              <span class="slider-val" id="ambientVolVal">32%</span>
+            </div>
+            <div class="slider-row">
+              <span class="control-label">睡眠渐弱</span>
+              <div class="seg-row compact" id="timerRow">
+                <button type="button" class="seg-btn selected" data-min="15">15分</button>
+                <button type="button" class="seg-btn" data-min="30">30分</button>
+                <button type="button" class="seg-btn" data-min="45">45分</button>
+              </div>
+            </div>
+          </div>
+
+          <audio id="sleepAudio" preload="auto" playsinline></audio>
+        </div>
+
+        <div class="screen-footer">
+          <div class="secondary-row">
+            <button type="button" class="quiet-action" id="toMorningBtn">
+              天亮醒来？去晨间记一句梦 →
+            </button>
+          </div>
+          <p class="compliance-micro" id="playerMetaLine">把手机放到枕边，随时闭眼入睡，到时会自动轻柔渐弱归零。</p>
+        </div>
+      </section>
+
+      <!-- ================= SCREEN 3: 晨起记梦 + 睡眠与梦境月历 ================= -->
+      <section class="screen" id="screen-morning" aria-label="晨起记梦与睡眠梦境月历">
+        <div class="screen-body morning-scroll">
+          <div class="hero-copy compact">
+            <h1>早安，留住梦的余温</h1>
+            <p class="muted-lead">写下醒来还记得的 1 句话，把夜晚轻轻收拢</p>
+          </div>
+
+          <!-- 昨晚放入盒子的事 · 晨间闭环 -->
+          <section class="lastnight-box hidden" id="lastNightBox" aria-label="昨晚放入床头盒的事">
+            <div class="lastnight-copy">
+              <span class="lastnight-label">昨晚放进床头盒的事</span>
+              <p id="lastNightText"></p>
+            </div>
+            <button type="button" class="resolve-pill" id="resolveHandoffBtn">白天已安顿</button>
+          </section>
+
+          <div class="wake-row" id="wakeRow" role="group" aria-label="醒来状态">
+            <button type="button" class="wake-chip selected" data-wake="有梦">有梦</button>
+            <button type="button" class="wake-chip" data-wake="只剩一点感觉">只剩一点感觉</button>
+            <button type="button" class="wake-chip" data-wake="没记住也可以">没记住也可以</button>
+          </div>
+
+          <div class="handoff-box morning-box">
+            <div class="handoff-head">
+              <label for="dreamInput">晨起 1 句话记梦</label>
+              <button type="button" class="voice-chip" id="dreamVoiceBtn" aria-label="语音记梦">
+                <span class="mic-dot"></span>
+                <span id="dreamVoiceLabel">语音说一句</span>
+              </button>
+            </div>
+            <textarea
+              id="dreamInput"
+              rows="2"
+              maxlength="400"
+              placeholder="例如：梦见在一座很安静的图书馆找一本书，醒来反而很平静…"
+            ></textarea>
+            <button type="button" class="moon-cta morning-cta" id="submitDreamBtn">
+              <span class="cta-main" id="submitDreamLabel">温和整理成梦境卡</span>
+              <span class="cta-sub">睡眠科学 · 现代心理学 · 东方意象</span>
+            </button>
+          </div>
+
+          <!-- Active Multi-Lens Dream Card -->
+          <article class="dream-card hidden" id="activeDreamCard" aria-label="多学科温和解梦卡片">
+            <div class="dream-card-head">
+              <div>
+                <span class="dream-mood" id="cardMood">温和余韵</span>
+                <h2 id="cardTitle">梦境卡片</h2>
+              </div>
+              <span class="card-model-badge" id="cardDateBadge">晨间温和整理</span>
+            </div>
+            <p class="dream-quote" id="cardOriginal"></p>
+
+            <div class="lens-block">
+              <h3>睡眠科学 · 记忆整合与情绪调节</h3>
+              <p id="cardScience"></p>
+            </div>
+            <div class="lens-block">
+              <h3>现代心理学 · 多可能视角</h3>
+              <p id="cardPsyA"></p>
+              <p id="cardPsyB" class="lens-sub"></p>
+            </div>
+            <div class="lens-block cultural">
+              <h3>东方文化隐喻（非医学诊断）</h3>
+              <p id="cardCulture"></p>
+            </div>
+            <div class="takeaway-box">
+              <span class="takeaway-label">今天可以带走的一句话</span>
+              <p id="cardTakeaway"></p>
+            </div>
+            <div class="dream-card-actions">
+              <div class="tag-row" id="cardTags"></div>
+              <button type="button" class="obsidian-btn" id="saveObsidianBtn">存入知识库梦境笔记</button>
+            </div>
+            <p class="authority-note" id="cardAuthority"></p>
+          </article>
+
+          <!-- 睡眠与梦境月历（连续记录陪伴感，零断签惩罚） -->
+          <section class="calendar-card" id="sleepCalendarSection" aria-label="睡眠与梦境月历">
+            <div class="calendar-head">
+              <div>
+                <h3 id="calendarMonthTitle">睡眠与梦境月历</h3>
+                <p class="calendar-sub" id="calendarStatsText">每一晚交接与每一段梦，都会亮起一盏小月灯</p>
+              </div>
+              <div class="calendar-legend">
+                <span><i class="dot-night"></i>交接</span>
+                <span><i class="dot-dream"></i>记梦</span>
+              </div>
+            </div>
+            <div class="calendar-weekdays" aria-hidden="true">
+              <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+          </section>
+
+          <!-- Personal Dream Archive -->
+          <section class="archive-section" aria-label="个人梦境卡片档案">
+            <div class="archive-head">
+              <h3>梦境手札档案</h3>
+              <a class="text-link" id="exportDreamsLink" href="./api/dreams/export.md" download="oneir-dreams.md">导出全部 (.md) ↗</a>
+            </div>
+            <div class="archive-list" id="dreamArchiveList">
+              <p class="empty-hint">还没有梦境记录。醒来写下一句话，它会悄悄留在本地。</p>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- Bottom ultra-low-arousal 3-screen switcher -->
+      <nav class="bottom-nav" aria-label="Oneir 3屏切换">
+        <button type="button" class="nav-tab active" data-target="handoff">
+          <span class="nav-num">01</span>
+          <span>睡前交接</span>
+        </button>
+        <button type="button" class="nav-tab" data-target="player">
+          <span class="nav-num">02</span>
+          <span>入梦播放</span>
+        </button>
+        <button type="button" class="nav-tab" data-target="morning">
+          <span class="nav-num">03</span>
+          <span>晨起记梦</span>
+        </button>
+      </nav>
+
+      <!-- Dim blackout overlay for eyes-closed bedtime mode -->
+      <div class="blackout-veil hidden" id="blackoutVeil">
+        <p>已进入极暗闭眼模式 · 轻触任意处恢复</p>
+      </div>
+
+      <!-- 📱 手机扫码上床用 Modal -->
+      <dialog class="sheet-dialog" id="qrDialog" aria-labelledby="qrDialogTitle">
+        <div class="sheet-head">
+          <h2 id="qrDialogTitle">📱 手机扫码上床用</h2>
+          <button type="button" class="icon-close" id="closeQrBtn" aria-label="关闭">✕</button>
+        </div>
+        <div class="sheet-body qr-sheet-body">
+          <p class="sheet-note">电脑服务已常驻开启。躺床上用 iPhone 相机扫码，即可像原生 App 一样全屏伴睡：</p>
+          <div class="qr-frame">
+            <img id="lanQrImg" alt="一梦手机局域网扫码二维码" width="188" height="188" />
+          </div>
+          <div class="lan-url-bar">
+            <code id="lanUrlText">http://127.0.0.1:8798</code>
+            <button type="button" class="copy-url-btn" id="copyLanUrlBtn">复制链接</button>
+          </div>
+          <ol class="ios-pwa-steps">
+            <li>确保 iPhone 与本机在同一 Wi‑Fi 或个人热点下，打开相机对准上方二维码。</li>
+            <li>在 Safari 打开后，轻触底部分享图标 <strong>⎋</strong> → 选择<strong>「添加到主屏幕」</strong>。</li>
+            <li>此后直接从手机桌面点开<strong>「一梦」</strong>图标，即享无地址栏全屏暗夜伴睡与锁屏控制。</li>
+          </ol>
+        </div>
+      </dialog>
+
+      <!-- Hidden Settings & Audio Engine Sheet (moved completely off bedtime screens) -->
+      <dialog class="sheet-dialog" id="compareDialog" aria-labelledby="compareTitle">
+        <div class="sheet-head">
+          <h2 id="compareTitle">夜间设置与声音引擎（高级）</h2>
+          <button type="button" class="icon-close" id="closeCompareBtn" aria-label="关闭">✕</button>
+        </div>
+        <div class="sheet-body">
+          <div class="route-card">
+            <span class="control-label">当前语音合成通道</span>
+            <p id="routeActiveLabel" class="route-active">加载中…</p>
+            <div class="provider-pills" id="providerPills"></div>
+            <p class="sheet-note" id="hiddenEngineDetail">所有技术与模型信息均收纳于此，保持睡前主界面零干扰。</p>
+          </div>
+          <div class="compare-block">
+            <span class="control-label">历史基线留档对比（仅供研发复核）</span>
+            <div class="compare-item">
+              <span>旧版机械基线 (.aiff)</span>
+              <audio id="legacyCompareAudio" controls preload="none"></audio>
+            </div>
+            <div class="compare-item">
+              <span>当前低唤醒人声 (.mp3)</span>
+              <audio id="newCompareAudio" controls preload="none"></audio>
+            </div>
+          </div>
+        </div>
+      </dialog>
+    </main>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>
